@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Escáner de código de barras</title>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+  body { font-family: sans-serif; background:#111; color:#fff; text-align:center; margin:0; padding:16px; }
+  #reader { width:100%; max-width:480px; margin:16px auto; }
+  #estado { margin-top:12px; font-size:.9rem; color:#aaa; }
+</style>
+</head>
+<body>
+  <h3>Apuntá la cámara al código de barras</h3>
+  <div id="reader"></div>
+  <div id="estado">Iniciando cámara...</div>
+
+  <script>
+    const formatosBarras = [
+      Html5QrcodeSupportedFormats.EAN_13,
+      Html5QrcodeSupportedFormats.EAN_8,
+      Html5QrcodeSupportedFormats.UPC_A,
+      Html5QrcodeSupportedFormats.UPC_E,
+      Html5QrcodeSupportedFormats.CODE_128,
+      Html5QrcodeSupportedFormats.CODE_39
+    ];
+
+    const html5QrCode = new Html5Qrcode('reader', { formatsToSupport: formatosBarras });
+
+    html5QrCode.start(
+      { facingMode: 'environment' },
+      { fps: 10, qrbox: { width: 260, height: 150 } },
+      (decodedText) => {
+        document.getElementById('estado').textContent = 'Código detectado: ' + decodedText;
+        html5QrCode.stop().then(() => {
+          if (window.opener) {
+            // Avisa a la ventana de la app (Apps Script) que se encontró un código
+            window.opener.postMessage({ tipo: 'codigo_escaneado', codigo: decodedText }, '*');
+          }
+          setTimeout(() => window.close(), 400);
+        }).catch(() => {
+          if (window.opener) {
+            window.opener.postMessage({ tipo: 'codigo_escaneado', codigo: decodedText }, '*');
+          }
+        });
+      },
+      () => {}
+    ).catch(err => {
+      document.getElementById('estado').textContent = 'No se pudo iniciar la cámara: ' + err;
+    });
+  </script>
+</body>
+</html>
